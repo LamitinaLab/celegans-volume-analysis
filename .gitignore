@@ -53,6 +53,9 @@ data/results/**/*
 data/archive/**/*
 !data/archive/.gitkeep
 
+# Generated audits and validation outputs
+/data/audits/
+
 # MacOS
 .DS_Store
 
