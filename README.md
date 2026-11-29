@@ -1,898 +1,183 @@
-# C. elegans Volume and Locomotion Analysis
+# *C. elegans* volume and locomotion analysis
 
-Reproducible analysis of osmotic-stress responses in *C. elegans* using WormLab tracking data.
+This repository compiles WormLab tracking exports and analyzes body volume, locomotor speed, and response timing during hyperosmotic stress. It preserves experimental metadata, per-animal measurements, quality-control records, and the data used for manuscript figures.
 
-The current workflow focuses on three related analyses:
+## Contents
 
-1. **Body-volume response**
-2. **Locomotor-speed response**
-3. **Volume–speed response kinetics**, including normalized response progress and T50 timing
+- [Repository layout and workflow](#repository-layout-and-workflow)
+- [Getting started](#getting-started)
+- [Measurement and quality control](#measurement-and-quality-control)
+- [Response kinetics and paired analysis](#response-kinetics-and-paired-analysis)
+- [Initial morphometrics](#initial-morphometrics)
+- [Statistical analysis](#statistical-analysis)
+- [Manuscript figures and publication export](#manuscript-figures-and-publication-export)
+- [Results and reproducibility](#results-and-reproducibility)
 
-Experimental conditions are defined through YAML metadata and ordered using `condition_order`, rather than hard-coded condition lists.
+## Repository layout and workflow
 
----
-
-## Repository Layout
-
-```text
-celegans-volume-analysis/
-
-├── Notebooks/
-│   ├── 01_compile_genotype_data.ipynb
-│   ├── 02_celegans_volume_analysis.ipynb
-│   └── 03_archiving.ipynb
-│
-├── data/
-│   ├── raw/
-│   │   └── <experiment_id>/
-│   │       └── wormlab_exports/
-│   │           └── <strain>/
-│   │               └── <condition>/
-│   │                   ├── 0001/
-│   │                   ├── 0002/
-│   │                   └── ...
-│   │
-│   ├── metadata/
-│   │   └── *.yaml
-│   │
-│   ├── processed/
-│   │   ├── genotype_metadata.csv
-│   │   ├── compilation_summary.csv
-│   │   └── ...
-│   │
-│   ├── results/
-│   │   └── analysis figures and derived tables
-│   │
-│   └── archive/
-│       └── timestamped analysis snapshots
-│
-├── sample.yaml
-├── requirements.txt
-└── README.md
-```
-
-For example:
-
-```text
-data/raw/
-└── 260311/
-    └── wormlab_exports/
-        └── N2/
-            ├── 21/
-            │   ├── 0001/
-            │   ├── 0002/
-            │   └── ...
-            ├── 150/
-            ├── 250/
-            ├── 350/
-            ├── 450/
-            ├── 550/
-            ├── 650/
-            ├── 750/
-            ├── 850/
-            ├── 950/
-            └── 1050/
-```
-
-Local Python environments such as `.venv/` or `venv/` are development environments and are not part of the analysis data structure.
-
----
-
-# Analysis Workflow
-
-The workflow is organized into three notebooks that should normally be run in order:
-
-```text
-01_compile_genotype_data.ipynb
-        ↓
-02_celegans_volume_analysis.ipynb
-        ↓
-03_archiving.ipynb
-```
-
----
-
-# Notebook 01 – Compile Experimental Data
-
-`Notebooks/01_compile_genotype_data.ipynb`
-
-This notebook compiles WormLab exports and experimental metadata into standardized files for downstream analysis.
-
-## Metadata
-
-Experimental metadata are stored as YAML files under:
-
-```text
-data/metadata/
-```
-
-Each metadata file describes an experimental condition and can contain:
-
-- experiment ID
-- assay and analysis dates
-- genotype
-- strain
-- genetic background
-- animal age
-- treatment information
-- NaCl concentration
-- assay conditions
-- arena information
-- imaging parameters
-- WormLab configuration
-- experimental notes
-- optional per-video metadata
-
-A template is provided in:
-
-```text
-sample.yaml
-```
-
-## Condition ordering and control definition
-
-Experimental groups are explicitly ordered using:
-
-```yaml
-condition_order: <integer>
-```
-
-The condition with:
-
-```yaml
-condition_order: 0
-```
-
-is defined as the experimental control.
-
-Positive integer values define the order of the experimental conditions.
-
-This allows downstream analysis and plotting to derive condition order and control identity directly from metadata rather than hard-coding a particular NaCl concentration.
-
-Notebook 01 validates `condition_order` so missing, non-numeric, non-integer, non-finite, or duplicate values are detected before downstream analysis.
-
-## Compilation outputs
-
-Processed files are written under:
-
-```text
-data/processed/
-```
-
-including:
-
-```text
-genotype_metadata.csv
-compilation_summary.csv
-```
-
-along with compiled WormLab measurements used by the volume analysis.
-
-`genotype_metadata.csv` serves as the authoritative compiled metadata table for downstream analysis.
-
----
-
-# Notebook 02 – Volume and Locomotion Analysis
-
-`Notebooks/02_celegans_volume_analysis.ipynb`
-
-This is the primary analysis notebook.
-
-The current workflow contains three major analysis sections:
-
-1. Volume response
-2. Locomotor-speed response
-3. Normalized Volume–Speed kinetic comparison
-
-Cells are intended to run from top to bottom.
-
-A single global figure-style section controls plotting conventions throughout the notebook.
-
----
-
-# Volume Analysis
-
-## Volume estimation
-
-Worm volume is estimated from WormLab body area and length measurements using:
-
-\[
-V = \frac{\pi A^2}{4L}
-\]
-
-where:
-
-- \(A\) = measured body area
-- \(L\) = measured body length
-- \(V\) = estimated body volume
-
-Quality-control criteria are applied before downstream volume measurements are calculated.
-
----
-
-## Volume time course
-
-Volume trajectories are normalized to each worm's initial state and summarized within each osmotic condition.
-
-Time-course figures show the concentration- and time-dependent volume response following osmotic stress.
-
-Experimental conditions are displayed according to their metadata-defined `condition_order`.
-
----
-
-## Final volume endpoint
-
-The primary volume endpoint is calculated from each worm's final 20 s of valid measurements.
-
-Endpoint figures display:
-
-- individual worms
-- group mean
-- SEM
-- sample size
-- statistical comparisons with control
-
-Each worm is treated as an individual biological observation.
-
-For comparisons with the metadata-defined control:
-
-- Welch's two-sample t-test is used
-- each experimental condition is compared with control
-- Holm correction is applied across the control comparisons
-
----
-
-# Volume Transition Kinetics
-
-For worms producing a measurable volume response, transition kinetics are estimated from the individual trajectory.
-
-The analysis identifies:
-
-- initial plateau
-- final plateau
-- response amplitude
-- V20
-- V50
-- V80
-- T20
-- T50
-- T80
-- transition duration
-- transition rate
-
-A control-derived response-amplitude threshold is used to distinguish measurable responses from fluctuations too small to support reliable kinetic normalization.
-
-Persistent crossing criteria are used so kinetic measurements are not determined by a single noisy observation.
-
-## Primary timing metric
-
-The principal timing phenotype is:
-
-```text
-T50
-```
-
-T50 represents the time at which an individual worm reaches 50% of its measured response.
-
-Nonresponders and tracks without a valid crossing remain missing rather than being assigned artificial timing values.
-
----
-
-# Locomotor Speed Analysis
-
-Locomotor speed is calculated directly from WormLab X–Y position data.
-
-## Raw-data discovery
-
-Speed measurements are obtained from the raw WormLab hierarchy:
-
-```text
-data/raw/
-└── <experiment_id>/
-    └── wormlab_exports/
-        └── <strain>/
-            └── <condition>/
-                └── <video>/
-```
-
-This hierarchy provides technical identifiers including:
-
-- experiment ID
-- strain
-- condition
-- video ID
-
-Condition order and control identity are obtained from:
-
-```text
-data/processed/genotype_metadata.csv
-```
-
-The speed analysis does not require per-video YAML metadata matching.
-
----
-
-## Primary speed definition
-
-The primary speed parameters are:
-
-```text
-Frame rate:                    14 fps
-Lookback:                      14 frames
-Nominal lookback duration:     1 s
-Fit threshold:                 0.9
-Minimum valid-window fraction: 0.80
-```
-
-Speed is calculated from endpoint displacement:
-
-\[
-\text{Speed}
-=
-\frac{\sqrt{(X_t-X_{t-14})^2+(Y_t-Y_{t-14})^2}}
-{\Delta t}
-\]
-
-where \(\Delta t\) is the actual elapsed time between endpoints.
-
-## Speed validity requirements
-
-A speed observation requires:
-
-- finite X and Y coordinates at both endpoints
-- Fit ≥ 0.9 at both endpoints
-- an endpoint frame difference of exactly 14 frames
-- positive elapsed time
-- sufficient valid measurements within the expected inclusive 15-frame window
-
-At least 80% of the expected measurements within the window must satisfy the measurement-validity criteria.
-
-Missing positions and poor-fit endpoints are not interpolated or replaced.
-
----
-
-## Speed time course
-
-The primary 1-s speed measurements are retained without additional analytical smoothing.
-
-For visualization and time-course summarization:
-
-```text
-1-s speed measurements
-        ↓
-mean within each worm × 5-s time bin
-        ↓
-condition mean ± SEM across worms
-```
-
-This reduces frame-level visual noise while preserving the worm as the statistical unit.
-
-The 5-s binning is a visualization/summarization step and does not redefine the underlying speed measurement.
-
----
-
-## Speed sensitivity analysis
-
-Important speed-analysis parameters are evaluated through sensitivity analysis.
-
-Alternative lookback windows include:
-
-```text
-7 frames   = 0.5 s
-14 frames  = 1 s
-28 frames  = 2 s
-56 frames  = 4 s
-```
-
-Alternative minimum valid-window fractions include:
-
-```text
-0.60
-0.80
-1.00
-```
-
-The primary analysis uses:
-
-```text
-14-frame lookback
-0.80 valid-window fraction
-```
-
-Sensitivity analysis is used to determine whether major biological conclusions depend strongly on these choices.
-
----
-
-## Final speed endpoint
-
-The primary speed endpoint is the mean absolute speed during each worm's final 20 s of valid measurements.
-
-Endpoint figures display:
-
-- individual worms
-- group mean ± SEM
-- sample size
-- statistical significance relative to control
-
-Statistics parallel the volume endpoint analysis:
-
-- Welch's two-sample t-test
-- each experimental condition versus the metadata-defined control
-- Holm correction across comparisons
-
-Absolute speed in µm/s is the primary locomotor measurement.
-
----
-
-# Volume–Speed Response Kinetics
-
-Volume and speed have different units and response amplitudes.
-
-To compare their **response timing** directly, each phenotype is independently transformed onto a common response-progress scale.
-
-## Response-progress normalization
-
-For each individual worm and phenotype:
-
-\[
-\text{Response progress}(t)
-=
-100
-\times
-\frac{X_{\mathrm{initial}}-X(t)}
-{X_{\mathrm{initial}}-X_{\mathrm{final}}}
-\]
-
-Therefore:
-
-```text
-0%   = initial state
-50%  = half of the measured response completed
-100% = final measured response
-```
-
-This is not percent-of-baseline normalization.
-
-For example, a volume trajectory changing from:
-
-```text
-1.00 → 0.70
-```
-
-is transformed from:
-
-```text
-0% → 100% response progress
-```
-
-even though its absolute volume decrease is only 30%.
-
-Similarly, a speed trajectory changing from:
-
-```text
-250 µm/s → 5 µm/s
-```
-
-is independently transformed from:
-
-```text
-0% → 100% response progress
-```
-
-The resulting trajectories therefore compare **response kinetics rather than absolute response magnitude**.
-
----
-
-# Individual-First Normalization
-
-Response-progress normalization is performed before group averaging.
-
-The analysis order is:
-
-```text
-individual trajectory
-        ↓
-initial and final values
-        ↓
-response eligibility
-        ↓
-individual response-progress normalization
-        ↓
-5-s time binning
-        ↓
-condition mean ± SEM
-```
-
-Group-average trajectories are never normalized after averaging.
-
-Normalized values are not analytically clipped to 0–100%, allowing transient excursions outside the expected range to remain visible for QC.
-
----
-
-# Response Eligibility
-
-Response-progress normalization becomes unstable when the initial-to-final response amplitude is very small.
-
-Eligibility is therefore determined before normalized trajectories are summarized.
-
-Eligibility is based on explicit response-amplitude and data-quality criteria rather than excluding tracks because their normalized trajectories appear noisy.
-
-## Volume eligibility
-
-Volume eligibility uses the control-derived response-amplitude threshold established by the volume transition-kinetics analysis.
-
-## Speed eligibility
-
-Speed eligibility is derived independently from control speed responses because volume and speed have different units and noise characteristics.
-
-Technical eligibility also requires adequate valid measurements in the initial and final reference windows.
-
-Tracks failing eligibility remain documented in audit outputs but do not contribute to normalized response-progress summaries.
-
----
-
-# Conditions Used for Volume–Speed Comparison
-
-The normalized kinetic comparison focuses on osmotic conditions with measurable responses:
-
-```text
-350
-450
-550
-650
-750
-850
-950
-1050 mM NaCl
-```
-
-Lower-stress conditions:
-
-```text
-21
-150
-250 mM NaCl
-```
-
-remain part of the absolute volume and speed analyses but are not included in the 0–100% response-progress comparison.
-
-This prevents small low-stress fluctuations from being artificially expanded onto a full-response scale.
-
----
-
-# Volume–Speed Co-plots
-
-For each included NaCl concentration, normalized Volume and Speed response-progress trajectories are plotted together.
-
-Each panel displays:
-
-- Volume response progress
-- Speed response progress
-- condition mean ± SEM
-- 0% and 100% response references
-- eligible sample sizes
-
-These plots provide a direct visualization of the temporal relationship between locomotor inhibition and body-volume loss.
-
----
-
-# T50 Analysis
-
-For both Volume and Speed:
-
-```text
-T50 = time at which response progress reaches 50%
-```
-
-Persistent crossing and interpolation logic are used so T50 is not determined by a single noisy observation.
-
-Invalid crossings and non-crossers remain missing.
-
-Volume and Speed T50 values can then be compared across NaCl concentrations.
-
----
-
-# ΔT50 Analysis
-
-When Volume and Speed measurements can be reliably paired for the same individual worm:
-
-\[
-\Delta T50
-=
-T50_{\mathrm{Volume}}
--
-T50_{\mathrm{Speed}}
-\]
-
-Interpretation:
-
-```text
-ΔT50 > 0
-Speed reaches 50% response before Volume.
-
-ΔT50 ≈ 0
-Volume and Speed reach 50% response at similar times.
-
-ΔT50 < 0
-Volume reaches 50% response before Speed.
-```
-
-This provides a direct measure of the temporal separation between locomotor inhibition and volume loss.
-
----
-
-# Data Structure and Statistical Units
-
-The workflow preserves experimental and technical identifiers wherever available, including:
-
-- experiment ID
-- strain
-- condition
-- condition order
-- video ID
-- track ID
-- worm ID
-
-Individual worms are the biological observations used for endpoint and kinetic summaries.
-
-Video identity is retained so potential within-video clustering or technical effects can be evaluated.
-
----
-
-# Figures and Prism Exports
-
-Notebook 02 uses a single global plotting-style configuration.
-
-Where appropriate, figures are saved using the shared:
-
-```python
-save_figure_with_prism(...)
-```
-
-workflow.
-
-This produces figure files together with Prism-ready CSV tables constructed directly from the underlying analysis variables.
-
-Scientific data are not reconstructed from Matplotlib artists.
-
-Typical outputs include:
-
-- PDF figures
-- PNG figures
-- Prism-ready CSV files
-- endpoint statistics
-- response-eligibility audit tables
-- individual T50 measurements
-- paired ΔT50 measurements
-
-Results are written under:
-
-```text
-data/results/
-```
-
----
-
-# Quality Control
-
-The workflow retains QC information rather than silently removing problematic observations.
-
-Current QC includes:
-
-- Fit-based measurement validity
-- speed valid-window coverage
-- initial/final reference-window coverage
-- response-amplitude eligibility
-- response-normalization audit tables
-- valid T50 crossing status
-- failed-crossing reasons
-- sample sizes by condition
-- retained-observation fractions
-- speed lookback sensitivity
-- speed valid-fraction sensitivity
-
-Excluded observations remain identifiable through audit outputs whenever possible.
-
----
-
-# Notebook 03 – Archiving
-
-`Notebooks/03_archiving.ipynb`
-
-The archiving notebook creates timestamped snapshots of the analysis so the data, metadata, notebooks, and outputs associated with a particular analysis state can be preserved.
-
-Archives are written under:
-
-```text
-data/archive/
-```
-
-The archive workflow can preserve:
-
-- raw data
-- processed data
-- metadata
-- notebooks
-- analysis outputs
-- configuration files
-- file manifests
-
----
-
-# Key Project Locations
-
-| Location | Contents |
+| Location | Purpose |
 |---|---|
-| `data/raw/` | Original WormLab exports |
-| `data/metadata/` | Experimental YAML metadata |
-| `data/processed/` | Compiled and standardized data |
-| `data/processed/genotype_metadata.csv` | Consolidated experimental metadata |
-| `data/processed/compilation_summary.csv` | Compilation records |
-| `data/results/` | Figures, statistics, QC, and derived analysis tables |
-| `data/archive/` | Timestamped analysis archives |
-| `Notebooks/01_compile_genotype_data.ipynb` | Data and metadata compilation |
-| `Notebooks/02_celegans_volume_analysis.ipynb` | Primary scientific analysis |
-| `Notebooks/03_archiving.ipynb` | Analysis archiving |
-| `sample.yaml` | Metadata template |
-| `requirements.txt` | Python dependencies |
+| [Notebooks/01_compile_genotype_data.ipynb](Notebooks/01_compile_genotype_data.ipynb) | Discover WormLab recordings, validate condition metadata, and compile measurements by group. |
+| [Notebooks/02_celegans_volume_analysis_cleaned.ipynb](Notebooks/02_celegans_volume_analysis_cleaned.ipynb) | Run animal-level QC, calculate measurements and statistics, and generate analysis outputs and the active publication composite. |
+| [Notebooks/03_archiving.ipynb](Notebooks/03_archiving.ipynb) | Preserve experiment-specific data, notebooks, and analysis outputs. |
+| `data/raw/` | Original WormLab exports in numbered recording folders under each condition. Experiment, strain, or `wormlab_exports/` folders may sit above the condition folders. |
+| `data/metadata/` | Condition YAML files. Start from [sample.yaml](sample.yaml). Notebook 01 also supports legacy YAML inside a condition folder. |
+| `data/processed/` | Compiled measurement CSVs, `genotype_metadata.csv`, and `compilation_summary.csv`. |
+| `data/results/` | Analysis outputs for the active experiment. |
+| `data/archive/` | Archived experiments. |
 
----
+Open the repository root in VS Code. The notebooks resolve paths with `pathlib` relative to the project root. Their working-directory logic supports launch from the repository root or its `Notebooks/` directory on Windows and macOS.
 
-# Getting Started
+For a new experiment, place the WormLab exports and condition YAML in the layout above, run Notebook 01, then run the applicable Notebook 02 analysis cells in order. Preview the active publication composite and export when ready.
 
-## 1. Create a Python environment
+Use one unique, nonnegative integer `condition_order` per condition. Exactly one condition has `condition_order: 0` and is the control. Positive values determine the order of the other conditions. Notebook 01 validates the order and writes it to `genotype_metadata.csv`, which Notebook 02 uses for downstream group keys, ordering, control identity, and concentration labels. Figure-specific concentration selections and reference families are defined separately in the analysis code.
 
-For example:
+## Getting started
+
+Create a local Python environment from the repository root.
 
 ```bash
 python -m venv .venv
 ```
 
-Activate the environment using the appropriate command for your operating system.
-
-## 2. Install dependencies
+Activate it with `source .venv/bin/activate` in a macOS shell or `.venv\Scripts\Activate.ps1` in Windows PowerShell. Then install the dependencies.
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-## 3. Add experimental metadata
+[requirements.txt](requirements.txt) lists pandas and NumPy for data handling, SciPy for statistics, Matplotlib and seaborn for plotting, PyYAML for metadata, and Jupyter and ipykernel for notebook execution. Package versions are unpinned. Record the environment used for an analysis if exact version-level reproduction is needed.
 
-Create YAML metadata files under:
+In VS Code, open the notebook and use **Select Kernel** to choose the Python environment you just created. Check that all three notebooks resolve the intended project root.
 
-```text
-data/metadata/
-```
+## Measurement and quality control
 
-Use:
+### Body volume
 
-```text
-sample.yaml
-```
+Projected body area $A$ and body length $L$ give the estimated volume
 
-as the template.
+$$
+V = \frac{\pi A^2}{4L}.
+$$
 
-Each experimental condition must have a valid `condition_order`.
+With area in $\mu\mathrm{m}^2$ and length in $\mu\mathrm{m}$, the compiled volume series is in $\mu\mathrm{m}^3$. Divide by $10^6$ to convert to nL. Valid measurements require finite positive area, length, and estimated volume and a finite WormLab fit score of at least **0.90**. Area, length, and fit data must match the track and recording clock. The baseline requires a verified recording start.
 
-Exactly one control condition within an experiment should have:
+Each animal's baseline $\bar V_0$ is the arithmetic mean of valid measurements in recording-relative **$0 \le t < 10$ s**, with at least **five** valid measurements. A retained track must span at least **400 s** from its first to its last valid volume frame. This is an elapsed-span criterion. Invalid frames remain missing. Normalized volume is $100V(t)/\bar V_0$.
 
-```yaml
-condition_order: 0
-```
+The displayed time course uses a **trailing 56-frame** mean, nominally **4 s at 14 Hz**. The window requires at least five valid observations and the current frame must be valid. The group curve and SEM are calculated across the available smoothed animal values at each time point, so the contributing count can vary.
 
-## 4. Organize raw data
+The endpoint uses **unsmoothed normalized volume**. For each worm, average valid frames in the inclusive interval $[t_{\mathrm{last}}-20\ \mathrm{s},\,t_{\mathrm{last}}]$, where $t_{\mathrm{last}}$ is that worm's last valid volume timestamp. Percent volume loss is $100$ minus this endpoint expressed as a percentage of baseline. Production volume T50 also uses the unsmoothed series, with its own references described below.
 
-Raw WormLab exports should follow:
+### Locomotor speed
 
-```text
-data/raw/
-└── <experiment_id>/
-    └── wormlab_exports/
-        └── <strain>/
-            └── <condition>/
-                ├── 0001/
-                ├── 0002/
-                └── ...
-```
+The notebook uses a **14 Hz** recording rate and a **56-frame lookback** (nominally **4 s**). For each animal retained by volume QC, it reindexes the compiled centroid coordinates to the original integer frame grid and calculates speed in $\mu\mathrm{m}/\mathrm{s}$.
 
-For example:
+$$
+\mathrm{speed}(t) =
+\frac{\sqrt{(X_t-X_{t-56})^2+(Y_t-Y_{t-56})^2}}{t_{\mathrm{current}}-t_{\mathrm{previous}}}.
+$$
 
-```text
-data/raw/
-└── 260311/
-    └── wormlab_exports/
-        └── N2/
-            ├── 21/
-            ├── 150/
-            ├── 250/
-            ├── 350/
-            ├── 450/
-            ├── 550/
-            ├── 650/
-            ├── 750/
-            ├── 850/
-            ├── 950/
-            └── 1050/
-```
+The denominator is the actual positive elapsed time between endpoint timestamps. This is net centroid displacement divided by elapsed time, distinct from the cumulative path length traveled between endpoints. Both timestamps and both X/Y endpoint positions must be finite. The production `SPEED_QC_MODE = "position_gap2"` permits at most **two consecutive missing intermediate centroid frames** within the displacement window. Production speed validity uses centroid positions. The legacy `"fit_filtered"` sensitivity mode instead applies endpoint fit checks, and the helper also supports an unrestricted `"position_only"` diagnostic mode.
 
-## 5. Compile
+The production speed series is a trailing **56-frame** arithmetic mean of valid displacement-speed values, with at least one value in the window and a valid current speed. Raw and smoothed speed are retained separately. No gap is interpolated or filled with zero. Group mean, SEM, and contributing count are calculated at each timestamp across available animal values, with no 5 s binning.
 
-Run:
+The absolute speed endpoint averages valid **smoothed speed** in the inclusive 20 s window ending at each animal's **last valid speed measurement**. The production speed T50 final reference instead uses the recording clock's end.
 
-```text
-Notebooks/01_compile_genotype_data.ipynb
-```
+## Response kinetics and paired analysis
 
-from top to bottom.
+### Production T50
 
-This generates the processed data and consolidated metadata required by Notebook 02.
+$T_{50}$ is the start of a sustained run at or below the midpoint of an animal's measured decrease. It measures progression to half of the response. The secondary onset analysis uses a separate threshold.
 
-## 6. Analyze
+| Definition | Volume T50 | Speed T50 |
+|---|---|---|
+| Input | Unsmoothed percent-of-baseline volume | Existing smoothed absolute displacement speed |
+| Initial reference | Mean of the first 28 valid volume samples | Mean valid speed from the first valid speed timestamp through 5 s later, inclusive |
+| Final reference | Mean of the last 28 valid volume samples | Mean valid speed in the inclusive final 20 s of the recording clock |
+| Half-response threshold | Arithmetic midpoint of the two references | Arithmetic midpoint of the two references |
+| Eligibility | At least 56 valid samples, an initial-to-final decrease of at least 2.5 percentage points, and a condition other than 21 mM | Finite initial speed above 25 $\mu\mathrm{m}/\mathrm{s}$, a valid final reference, and a positive decrease |
+| Time and crossing | First sampled timestamp of a run at or below halfway lasting at least 1 s. The original volume clock is used before conversion to recording-relative time for pairing. | First sampled timestamp of a run at or below halfway lasting at least 1 s, strictly after the baseline window. Reported relative to the start of the speed recording clock. |
+| Gaps | Search valid samples and restart a run when the gap exceeds 1.5 times the median positive interval between valid samples. | Search the original frame grid. Missing or ineligible values interrupt the run. |
 
-Run:
+Neither production crossing interpolates between frames. Failed crossings and ineligible or nonresponding tracks have missing T50 values. The QC tables record inclusion and exclusion status. The volume **10 s normalization baseline**, the **final-valid-20 s volume endpoint**, and the **first and last 28 valid T50 samples** are separate quantities.
 
-```text
-Notebooks/02_celegans_volume_analysis.ipynb
-```
+### Response progress and paired timing
 
-from top to bottom.
+For each animal and measurement, response progress is calculated before population aggregation.
 
-Analysis outputs are written under:
+$$
+\mathrm{Progress}(t) = 100\frac{X_{\mathrm{initial}}-X(t)}{X_{\mathrm{initial}}-X_{\mathrm{final}}}.
+$$
 
-```text
-data/results/
-```
+The initial reference maps to 0%, the halfway threshold to 50%, and the final reference to 100%. Values outside 0–100% are retained. This scale expresses the fraction of the measured decrease, distinct from volume as a percentage of the baseline or absolute speed in $\mu\mathrm{m}/\mathrm{s}$.
 
-## 7. Archive
+Figure 3 response-progress panels use the individual production T50 references. They apply the 56-frame volume mean to the displayed progress trace only and reuse the existing smoothed speed. Means and SEMs use available animals for each modality at each time point. The representative animal is selected from paired animals with at least 90% valid frame coverage in each modality, by proximity to the full paired cohort's median difference. The population panel uses all valid pairs at its selected concentration.
 
-When an analysis state should be preserved, run:
+Production pairs are matched by condition, recording identity, and worm/track identity. Original shared frames establish any constant clock offset before both times are put on the same recording-relative clock. A valid pair requires both T50 values. The signed difference is
 
-```text
-Notebooks/03_archiving.ipynb
-```
+$$
+\Delta T_{50} = T_{50,\mathrm{volume}} - T_{50,\mathrm{speed}}.
+$$
 
----
+A positive value means speed reached halfway first, zero means both reached halfway at the same recorded time, and a negative value means volume reached halfway first. All signs are retained. Figure 3 uses the identical paired population for both modality means and for the difference distribution at each of the nine concentrations from **250 to 1050 mM**.
 
-# Reproducibility Principles
+### Secondary and sensitivity analyses
 
-This repository follows several analysis principles:
+- **First sustained change and response progress** cover 350–1050 mM in the wild-type series. Onset is a decrease below the baseline mean minus two sample SDs sustained for at least 1 s, with eligible baseline variability and a threshold at or above physical zero. Secondary progress uses smoothed volume with the recording-start 10 s baseline and a final-valid-20 s reference. Speed reuses the production speed reference windows and initial-speed eligibility threshold. Progress requires finite references and a positive decrease, and is summarized by median, interquartile range, and contributing count. Its eligibility and concentration range differ from production paired T50.
+- **Timing sensitivity outputs** retain volume T50 with the initial reference fixed at normalized volume 100 and speed T50 from the original first downward crossing after baseline. The original speed method interpolates only between adjacent valid original frames and is compared with the production sustained-crossing method.
+- **Population-average timing** is an optional diagnostic controlled by `RUN_POPULATION_T50_ANALYSIS`. It applies the respective timing rules to the displayed group mean traces and compares the result with summaries of individual-animal T50 values.
 
-- raw measurements are kept separate from derived measurements
-- metadata define experimental identity, ordering, and control status
-- analysis parameters and thresholds are explicit
-- individual worms are processed before group averaging
-- missing or invalid kinetic measurements are not replaced with artificial values
-- QC exclusions are documented rather than silently applied
-- sensitivity analyses evaluate important methodological choices
-- video identity is retained for potential cluster-aware analysis
-- plotting and Prism exports derive from the same source data
-- validated calculations are preserved when additional analyses are introduced
+## Initial morphometrics
 
----
+Notebook 02 uses matched compiled area, length, and fit files with matching tracks and an aligned, verified recording-start clock. For each animal, it averages valid frame-level body length ($\mu\mathrm{m}$), estimated volume (nL), and derived width ($A/L$, $\mu\mathrm{m}$) over **$0 \le t < 10$ s**. The width is a projected-area-per-length proxy for body width.
 
-# Requirements
+Valid frames require fit at least 0.90, finite positive area and length, and finite derived values. At least one valid frame is required. The notebook records frame counts, within-animal SD when estimable, and exclusions. This early morphology cohort has its own QC and can include animals that fail whole-track volume QC. Figure 2 compares each mutant with wild type independently for each morphometric.
 
-The workflow is Python-based and uses:
+## Statistical analysis
 
-- pandas
-- NumPy
-- Matplotlib
-- Seaborn
-- SciPy
-- PyYAML
-- Jupyter
-- IPython kernel support
+Individual animals supply the endpoint, morphometric, and T50 observations. Group displays use arithmetic means and SEM, computed as the sample SD divided by $\sqrt{n}$ when at least two observations are available. Violin plots overlay jittered animal values and black mean markers with capped SEM bars. Time-course SEM uses the contributing animals at the corresponding time point.
 
-See:
+| Analysis | Test and correction family |
+|---|---|
+| General final volume endpoint and Figure 2 volume loss | Two-sided Welch's t-tests against the metadata-defined control. Holm–Bonferroni across the estimable control comparisons for that endpoint. Figure 2 uses the two mutant-versus-N2 comparisons. The tests use normalized endpoint volume on the same animals shown as percent loss. |
+| Figure 2 initial length, volume, and width proxy | Two-sided asymptotic Mann–Whitney U tests with default continuity correction. Each measurement has its own Holm family of two mutant-versus-N2 comparisons. The optional initial-morphometrics diagnostic controlled by `MORPH_REFERENCE_GROUP` instead uses Welch comparisons with Holm adjustment within each metric. |
+| General individual volume and speed T50 tables | Two-sided Welch's t-tests against the highest selected T50 concentration. Holm adjustment is separate by modality and reference family. |
+| Figure 1 concentration comparisons | Two-sided asymptotic Mann–Whitney U tests per measurement. Final volume loss and final absolute speed each have a family against 21 mM; those endpoints and volume and speed T50 each have a separate family against 1050 mM. Holm adjustment applies independently within each panel and reference family. The tables also report medians, interquartile ranges, and rank-biserial effects. |
+| Figure 3 paired T50 differences | Two-sided one-sample t-tests of individual $\Delta T_{50}$ values against zero using the Student t distribution. The nine concentration-specific tests form one Holm family. |
+| Within-condition volume and secondary onset diagnostics | The first-versus-last 10 s volume diagnostic uses a paired t-test on per-worm means. The secondary paired onset differences use two-sided one-sample t-tests against zero with Holm adjustment across estimable concentration tests. |
 
-```text
-requirements.txt
-```
+A nonsignificant comparison indicates insufficient evidence to reject the tested null hypothesis. Formal equivalence would require a separate analysis. Recording and track identifiers are retained so potential within-recording clustering can be evaluated. The current animal-level tests do not establish independence among animals from the same recording.
 
-for the current environment dependencies.
+## Manuscript figures and publication export
 
----
+| Figure | Analysis | Dataset |
+|---|---|---|
+| Figure 1 | Concentration-dependent volume and locomotor responses to hyperosmotic stress | Wild-type NaCl concentration series |
+| Figure 2 | Fractional volume loss across animals with different body geometries | Body-geometry mutant experiment with wild-type reference |
+| Figure 3 | Paired volume and locomotor response kinetics | Wild-type NaCl concentration series |
 
-# Citation
+The final publication generator is experiment-specific. The active notebook contains the Figure 3 generator. Previous experiment-specific publication generators, including Figures 1 and 2, are preserved in archived notebooks.
 
-If this workflow or code is used in research, cite the associated publication or repository as appropriate.
+`PUBLICATION_FIGURE_MODE` accepts `"disabled"` to skip the composite, `"preview"` to display it inline, and `"publication"` to display and export it. The active default is `"preview"`. `PUBLICATION_FIGURE` configures figure dimensions, GridSpec row heights, margins and spacing, axes and ticks, typography, line widths, and violin styling. The current composite is 7 × 7 inches, with Arial, 10 pt axis labels, 8 pt ticks and legends, and 12 pt bold panel letters. Mean traces, reference lines, and distributions use consistent styles across panels.
+
+Publication mode writes PDF, SVG, and PNG to `data/results/publication_figures/` using the 600 dpi export setting and the full figure bounds. PDF uses TrueType fonts and defaults to `pdf_sem_mode = "selective"`, rasterizing only the translucent panel B SEM bands at 600 dpi for the CorelDRAW-compatible workflow. Figure 3's `"hybrid"` option also targets those fills, and `"vector"` keeps them vector. The SVG keeps vector artists and text, and the PNG is raster.
+
+The standalone Figure 3 panels and individual-animal montage are optional inline diagnostics. `RUN_FIGURE3_PANEL_PREVIEWS` enables the standalone plots, `FIGURE3_TRACE_CONCENTRATION_MM` selects their trace concentration, and `RUN_FIGURE3_INDIVIDUAL_MONTAGE` adds the montage when the standalone cell is enabled. Both run toggles default to `False`.
+
+## Results and reproducibility
+
+Notebook 02 organizes outputs under `data/results/` by measurement or analysis.
+
+| Subdirectory | Contents |
+|---|---|
+| `volume_time_courses/` | Compiled and normalized volume tracks, baseline frames, group summaries, curves, and QC tables |
+| `volume_endpoints/` | Per-worm final volume and percent loss, summary and comparison tables, and distributions |
+| `speed_time_courses/` | Per-worm raw and smoothed speeds, group summaries, and time courses |
+| `speed_endpoints/` | Final absolute speed per worm and endpoint distributions |
+| `response_t50/` | Per-animal T50, paired differences, exclusions, sensitivity tables, and statistical results |
+| `initial_morphometrics/` | Per-animal morphology, summaries, QC, distributions, and optional body-size diagnostics |
+| `onset_and_response_progress/` | Secondary per-worm onsets and progress, summary statistics, QC, and plots |
+| `figure1_control/`, `figure1_statistics/`, `population_t50/` | Figure 1 control outputs, optional concentration statistics, and optional population-average timing comparisons |
+| `publication_figures/` | Experiment-specific publication composites |
+
+Prism-ready CSVs are written for supported plots from the analysis tables. Preserve the per-animal tables, test outputs, condition metadata, and QC records together. They provide the evidence for sample sizes, exclusions, analysis settings, and figure annotations. Notebook 02 rejects legacy flat CSV and figure outputs directly under `data/results/`. Use the current directory structure when rerunning the analysis.
